@@ -1,0 +1,519 @@
+<!--
+  ROI · Reconoce y organiza imágenes  ·  https://v0raonline.github.io/roi/
+  Copyright (c) 2026 V0ra (v0raonline)
+  Página e imagen de ROI: licencia CC BY-NC-SA 4.0 — sin fines comerciales.
+-->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROI · Organiza y clasifica tus fotos</title>
+<meta name="description" content="Organiza y clasifica miles de fotos desde tu ordenador. ROI agrupa imágenes por parecido, aprende de tus etiquetas y permite gestionar duplicados sin borrar originales. Sin nube, sin telemetría y con control sobre cada cambio.">
+<meta name="author" content="V0ra (v0raonline)">
+<meta name="copyright" content="Copyright (c) 2026 V0ra (v0raonline)">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="canonical" href="https://v0raonline.github.io/roi/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="V0ra">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://v0raonline.github.io/roi/">
+<meta property="og:title" content="ROI · Tus fotos, en orden. Sin que salgan de tu ordenador.">
+<meta property="og:description" content="Sin nube. Sin cuenta. Tus fotos permanecen en tu equipo y tú decides qué hace ROI con ellas. Beta privada para Windows.">
+<meta property="og:image" content="https://v0raonline.github.io/roi/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Portada de ROI: un rape robótico con una bombilla ilumina fotos en el fondo del mar. «Tus fotos, en orden. Sin que salgan de tu ordenador.»">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://v0raonline.github.io/roi/og-card.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<style>
+  :root{
+    /* la paleta de ROI (assets/paleta.md) */
+    --bg:#0e1316;
+    --panel:#121b20;
+    --panel-hi:#16232a;
+    --line:#22333b;
+    --petroleo:#015473;
+    --fg:#ede1d3;          /* crema */
+    --muted:#9aa6ab;
+    --naranja:#fd992d;     /* lo que importa */
+    --cian:#2fe2f3;        /* enlaces y la luz de la lente */
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:17px;line-height:1.6;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  a{color:var(--cian);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--cian);outline-offset:3px;border-radius:8px}
+  h1,h2,h3{line-height:1.2;margin:0}
+  h2{font-size:30px;margin-bottom:8px}
+  .naranja{color:var(--naranja)}
+  .sub{color:var(--muted);margin:0 0 28px}
+  section{padding:56px 0}
+  section+section{border-top:1px solid var(--line)}
+
+  /* ---------- arriba ---------- */
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-size:15px}
+  .top img{height:44px;width:auto;display:block;flex:none}
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;padding:36px 0 64px}
+  .chapa{display:inline-block;border:1.5px solid var(--cian);color:var(--cian);border-radius:999px;padding:3px 14px;
+         font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px}
+  .hero h1{font-size:50px;letter-spacing:-.01em}
+  .hero p.lead{font-size:19px;color:#d6ccbf;margin:20px 0 28px;max-width:34em}
+  .botones{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:10px;font-weight:700;font-size:16px}
+  .btn:hover{text-decoration:none;filter:brightness(1.08)}
+  .btn.prim{background:var(--naranja);color:#17110a}
+  .btn.sec{border:1.5px solid var(--line);color:var(--fg);background:var(--panel)}
+  .nota{color:var(--muted);font-size:14px;margin-top:16px}
+  .mascota{position:relative;display:flex;justify-content:center}
+  .mascota::before{content:"";position:absolute;width:62%;aspect-ratio:1;right:6%;top:-8%;border-radius:50%;
+                   background:radial-gradient(closest-side,rgba(253,153,45,.28),transparent);filter:blur(8px);opacity:var(--luz,1)}
+  .mascota img{position:relative;width:100%;height:auto;max-width:440px;animation:flota 6s ease-in-out infinite}
+  @keyframes flota{50%{transform:translateY(-10px)}}
+  @media (prefers-reduced-motion:reduce){.mascota img{animation:none}}
+
+  /* ---------- vídeo ---------- */
+  .video{max-width:760px;margin:0 auto}
+  .video video{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:14px;border:1px solid var(--line);background:#000}
+  .video figcaption{color:var(--muted);font-size:14px;margin-top:10px;text-align:center}
+
+  /* ---------- tarjetas ---------- */
+  .rejilla{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tarjeta{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .tarjeta h3{font-size:19px;margin-bottom:8px}
+  .tarjeta p{margin:0;color:#cfc6ba;font-size:16px}
+  .tarjeta .num{color:var(--naranja);font-weight:800;font-size:14px;letter-spacing:.06em;display:block;margin-bottom:6px}
+
+  .reglas{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .regla{border-left:3px solid var(--naranja);padding:4px 0 4px 18px}
+  .regla h3{font-size:19px;margin-bottom:4px}
+  .regla p{margin:0;color:#cfc6ba;font-size:16px}
+
+  .req{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .req ul{margin:0;padding-left:20px;color:#cfc6ba}
+  .req li{margin:4px 0}
+
+  /* ---------- beta y apoyo ---------- */
+  .llamada{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+  .caja{background:var(--panel-hi);border:1px solid var(--line);border-radius:16px;padding:28px;min-width:0;overflow-wrap:anywhere}
+  .caja h2{font-size:26px}
+  .caja p{color:#d6ccbf}
+  .caja ul{color:#cfc6ba;padding-left:20px;margin:8px 0 22px}
+  .caja.kofi{background:linear-gradient(160deg,var(--panel-hi),#0f2a33)}
+
+  /* ---------- recorrido, como un plano de metro ---------- */
+  .metro{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 22px 8px}
+  .metro+.metro{margin-top:16px}
+  .linea{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg)}
+  .linea b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;letter-spacing:0;color:#0e1316;background:var(--c)}
+  .paradas{--c:var(--naranja);--dir:90deg;--corte:50%;list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),1fr)}
+  .metro.l1{--c:var(--naranja)} .metro.l2{--c:var(--cian)}
+  .metro.l2 .paradas{--c:var(--cian)}
+  .paradas li{position:relative;padding:40px 8px 22px;text-align:center}
+  .paradas li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c)}
+  .paradas li:first-child::before{left:50%}
+  .paradas li:last-child::before{right:50%}
+  .paradas li.pend::before{background:repeating-linear-gradient(var(--dir),color-mix(in srgb,var(--c) 55%,transparent) 0 9px,transparent 9px 15px)}
+  .paradas li.aqui::before{background:linear-gradient(var(--dir),var(--c) var(--corte),transparent var(--corte)),
+      repeating-linear-gradient(var(--dir),color-mix(in srgb,var(--c) 55%,transparent) 0 9px,transparent 9px 15px)}
+  .punto{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;
+         background:var(--fg);border:5px solid var(--c);z-index:1}
+  .pend .punto{background:var(--panel);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+  .aqui .punto{width:28px;height:28px;top:-1px;background:var(--cian);border:5px solid var(--fg);animation:latido 2.4s ease-out infinite}
+  @keyframes latido{0%{box-shadow:0 0 0 0 rgba(47,226,243,.55)}80%,100%{box-shadow:0 0 0 14px rgba(47,226,243,0)}}
+  @media (prefers-reduced-motion:reduce){.aqui .punto{animation:none}}
+  .paradas h3{font-size:15px;margin-bottom:4px}
+  .paradas p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+  .estado{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;color:var(--c)}
+  .pend .estado{color:var(--muted)}
+  .aqui .estado{color:var(--cian)}
+  .metro .pie{color:var(--muted);font-size:14px;margin:0 0 18px}
+
+  /* ---------- inmersión: la mascota de la cabecera se sumerge con el scroll ---------- */
+  .superficie{position:fixed;left:0;right:0;top:0;height:75vh;z-index:-1;pointer-events:none;
+              background:radial-gradient(ellipse 60% 80% at 50% -10%,rgba(47,226,243,.10),transparent 70%)}
+  .buzo{position:fixed;left:0;top:0;z-index:5;pointer-events:none;display:none;will-change:transform,width}
+  html.inmersion .buzo{display:block}
+  html.inmersion .mascota img{visibility:hidden;animation:none}
+  html.inmersion .mascota::before{opacity:calc(var(--brillo,1) * var(--luz,1))}
+  .buzo-pez{position:relative;transform-origin:50% 55%}
+  .buzo-pez img{position:relative;width:100%;height:auto;display:block;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+  /* para girarse: la vista de frente encima de la de lado, las dos pivotando sobre el centro
+     del cuerpo (210,222 en el lienzo de 592x355). La frontal tiene un lienzo algo mayor
+     (612x365, desde x=-20) para no cortar las aletas. */
+  .buzo-pez .lado{transform-origin:35.47% 62.54%}
+  .buzo-pez .frente{position:absolute;left:-3.378%;top:0;width:103.378%;opacity:0;transform-origin:37.58% 60.82%}
+  .buzo-luz{position:absolute;left:65.5%;top:36.6%;width:130%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+            background:radial-gradient(closest-side,rgba(253,153,45,.38),transparent);opacity:0}
+  /* la bombilla va pintada en la imagen: para «apagarla» se oscurece el cristal por encima */
+  .buzo-apagon,.mascota-apagon{position:absolute;left:65.5%;top:36.6%;width:12%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+               background:radial-gradient(closest-side,rgba(34,24,18,.94) 40%,rgba(34,24,18,.7) 62%,rgba(34,24,18,.3) 82%,transparent);
+               mix-blend-mode:multiply;opacity:0;z-index:1}
+  .buzo-prof{display:block;text-align:center;margin-top:2px;opacity:0;font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:rgba(47,226,243,.8)}
+  /* en pantallas sin margen para ROI, solo el profundímetro, en una esquina */
+  .prof-movil{position:fixed;right:12px;bottom:12px;z-index:5;pointer-events:none;padding:4px 11px;border-radius:999px;
+              background:rgba(14,19,22,.8);border:1px solid rgba(47,226,243,.35);backdrop-filter:blur(4px);
+              font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:rgba(47,226,243,.9)}
+  html.inmersion .prof-movil{display:none}
+
+  footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:14px}
+  footer .fila{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  footer p{margin:6px 0}
+  footer .en{max-width:36em}
+
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr;padding-top:12px}
+    .hero h1{font-size:38px}
+    .mascota{order:-1}.mascota img{max-width:300px}
+    .rejilla{grid-template-columns:1fr 1fr}
+    .reglas,.req,.llamada{grid-template-columns:1fr}
+  }
+  @media (max-width:520px){.rejilla{grid-template-columns:1fr}h2{font-size:26px}}
+  @media (max-width:820px){
+    .paradas{--dir:180deg;--corte:14px;grid-template-columns:1fr}
+    .paradas li{text-align:left;padding:0 0 22px 46px}
+    .paradas li::before{top:0;bottom:0;left:11px;right:auto;width:6px;height:auto}
+    .paradas li:first-child::before{top:14px;left:11px}
+    .paradas li:last-child::before{bottom:auto;height:14px}
+    .punto{top:3px;left:3px;transform:none}
+    .aqui .punto{top:0;left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <img src="img/logo.png" alt="ROI · Reconoce y organiza imágenes">
+    <a href="https://v0raonline.github.io/">← Volver al catálogo</a>
+  </div>
+
+  <header class="hero">
+    <div>
+      <span class="chapa">Beta privada</span>
+      <h1>Tus fotos, en orden.<br><span class="naranja">Sin que salgan de tu ordenador.</span></h1>
+      <p class="lead">ROI pone orden en grandes archivos fotográficos. Reúne tus fotos en una galería, las agrupa por parecido y te ayuda a clasificarlas con etiquetas que aprende de ti. Todo se procesa en tu equipo: sin nube, sin cuenta y sin modificar tus archivos.</p>
+      <div class="botones">
+        <a class="btn prim" href="mailto:v0raonair@gmail.com?subject=ROI-Beta%3A%20acceso">Solicitar acceso</a>
+        <a class="btn sec" href="#video">▶ Ver ROI en acción</a>
+        <a class="btn sec" href="#recorrido">Qué viene después</a>
+      </div>
+      <p class="nota">Probado en Windows 11. Gratis y sin fines comerciales. «ROI» es un nombre provisional.</p>
+    </div>
+    <div class="mascota"><img src="img/roi-reposo.png" alt="ROI, la mascota: un rape robótico blanco con una bombilla encendida" width="592" height="355"><span class="mascota-apagon" aria-hidden="true"></span></div>
+  </header>
+
+</div>
+
+<section id="video">
+  <div class="wrap">
+    <h2>ROI en dos minutos y medio</h2>
+    <p class="sub">Una breve demostración de las funciones principales de ROI.</p>
+    <figure class="video">
+      <video controls preload="none" playsinline poster="img/poster.jpg" width="1080" height="1080">
+        <source src="roi-demo.mp4" type="video/mp4">
+        Si tu navegador no puede reproducir el vídeo, <a href="roi-demo.mp4">descárgalo aquí</a>.
+      </video>
+      <figcaption>Demostración realizada con un archivo de prueba.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="que-hace">
+  <div class="wrap">
+    <h2>Qué hace</h2>
+    <p class="sub">Para archivos fotográficos grandes y desordenados: décadas de fotos repartidas entre carpetas, discos y copias de copias.</p>
+    <div class="rejilla">
+      <div class="tarjeta"><span class="num">01</span><h3>Todo tu archivo, de un vistazo</h3>
+        <p>Reúne en una sola galería las fotos de todas tus carpetas y discos, sin necesidad de moverlas. Explora el archivo por carpeta, fecha, evento o parecido.</p></div>
+      <div class="tarjeta"><span class="num">02</span><h3>Filtros que se combinan</h3>
+        <p>Combina fechas, etiquetas, carpetas, cámaras, categorías y estado de clasificación. Cada filtro muestra cuántas fotos quedan al aplicar el resto, para que siempre sepas qué estás viendo.</p></div>
+      <div class="tarjeta"><span class="num">03</span><h3>Estadísticas interactivas</h3>
+        <p>Descubre cuántas fotos tienen etiquetas, cuántas siguen sin clasificar o cuántas tienen fechas aproximadas. Un clic, y ves solo esas.</p></div>
+      <div class="tarjeta"><span class="num">04</span><h3>Buscar</h3>
+        <p>Busca por nombre o fragmentos de la ruta, cámara y etiquetas. La búsqueda también recorre las ramas del árbol de etiquetas: buscar «España» encuentra fotos etiquetadas como «Gijón».</p></div>
+      <div class="tarjeta"><span class="num">05</span><h3>Etiquetas por lotes</h3>
+        <p>Selecciona un grupo de fotos o todas las que muestra una búsqueda y aplica etiquetas de una sola vez. Organízalas en un árbol jerárquico: perro › bullmastiff › Toby. Las copias exactas heredan las mismas etiquetas.</p></div>
+      <div class="tarjeta"><span class="num">06</span><h3>Aprende de tus etiquetas</h3>
+        <p>ROI aprende de las etiquetas que ya has utilizado y propone etiquetas <strong>de tu propio vocabulario</strong> para cada grupo de fotos. Tú decides cuáles aceptar y cuáles descartar. Las que descartes no volverán a proponerse.</p></div>
+      <div class="tarjeta"><span class="num">07</span><h3>Parecido</h3>
+        <p>Agrupa fotos visualmente similares, de la misma escena o del mismo tema, aunque estén tomadas en años distintos. Encuentra todas las playas, tartas o perros de tu archivo y utiliza «Más como esta» para buscar imágenes relacionadas con una fotografía concreta.</p></div>
+      <div class="tarjeta"><span class="num">08</span><h3>Duplicados, sin borrar nada</h3>
+        <p>Localiza copias exactas y compáralas por parejas de carpetas. Ordénalas por el espacio que podrías recuperar. ROI también identifica las fotos que no tienen otra copia y las protege: nunca las selecciona por defecto para apartarlas.</p></div>
+      <div class="tarjeta"><span class="num">09</span><h3>Mover o apartar desde la galería</h3>
+        <p>Mueve una foto, una selección o todas las que cumplan un filtro. Puedes incluir sus copias exactas y enviarlas a otra carpeta o a cuarentena. ROI nunca sobrescribe un archivo existente.</p></div>
+      <div class="tarjeta"><span class="num">10</span><h3>Exportar la lista</h3>
+        <p>Exporta las fotos que estás viendo o las que hayas seleccionado en CSV, JSON o como lista de rutas. Utiliza los datos en tus propias herramientas y scripts. Para hacer con tus scripts lo que ROI no hace.</p></div>
+      <div class="tarjeta"><span class="num">11</span><h3>Reubicar</h3>
+        <p>Recupera la estructura de tu archivo. Cuando tienes fotos concentradas en una sola carpeta, por ejemplo tras recuperar un disco o volcar las imágenes de un móvil, ROI propone dónde colocar cada grupo en tu árbol de carpetas y explica por qué.</p></div>
+      <div class="tarjeta"><span class="num">12</span><h3>Todo se deshace</h3>
+        <p>Cada cambio queda registrado y puede deshacerse, <strong>incluso después de cerrar ROI</strong>. Recupera el estado anterior de tus etiquetas, movimientos y operaciones de cuarentena, con un registro detallado fichero a fichero.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="recorrido">
+  <div class="wrap">
+    <h2>El recorrido</h2>
+    <p class="sub">Dónde está ROI y hacia dónde evoluciona. Cada etapa aporta funcionalidades completas por sí misma. Sin fechas ni promesas de calendario: es un proyecto independiente, desarrollado en mi tiempo libre.</p>
+
+    <div class="metro l1">
+      <span class="linea"><b>1</b> Núcleo • ROI</span>
+      <ol class="paradas" style="--n:7">
+        <li><span class="punto"></span><span class="estado">Hecha</span><h3>Inventario</h3>
+          <p>Analiza tu archivo sin modificarlo: fechas, cámaras, etiquetas existentes y copias exactas.</p></li>
+        <li><span class="punto"></span><span class="estado">Hecha</span><h3>Clasificación y organización</h3>
+          <p>Galería, filtros, etiquetas jerárquicas, movimientos, exportación y reubicación. Todo reversible.</p></li>
+        <li><span class="punto"></span><span class="estado">Hecha</span><h3>Clasificación asistida</h3>
+          <p>Agrupa imágenes similares y propone etiquetas basadas en tu propio vocabulario.</p></li>
+        <li class="aqui"><span class="punto"></span><span class="estado">Estás aquí</span><h3>Beta privada</h3>
+          <p>Probando ROI con archivos reales, corrigiendo errores y afinando su funcionamiento antes de abrir el acceso.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Pendiente</span><h3>Reconocimiento de personas</h3>
+          <p>Agrupa fotografías de las mismas personas mediante procesamiento local para poder identificarlas una sola vez.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Pendiente</span><h3>Escribir en los archivos</h3>
+          <p>Incorpora las etiquetas a los metadatos de las fotografías, con simulación previa, copia de seguridad y posibilidad de deshacer.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Pendiente</span><h3>Descripciones automáticas</h3>
+          <p>Un modelo local genera descripciones a partir de una fotografía representativa de cada grupo.</p></li>
+      </ol>
+      <p class="pie">Hasta que llegue la escritura de metadatos, las etiquetas de ROI se almacenan exclusivamente en su base de datos. Tus fotografías originales permanecen intactas.</p>
+    </div>
+
+    <div class="metro l2">
+      <span class="linea"><b>2</b> Extras • Formatos e idioma</span>
+      <ol class="paradas" style="--n:4">
+        <li class="pend"><span class="punto"></span><span class="estado">Siguiente versión</span><h3>HEIC y RAW</h3>
+          <p>Compatibilidad con fotografías de iPhone y formatos RAW de cámara.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Después</span><h3>Vídeo, funciones básicas</h3>
+          <p>Inventario, fechas, detección de copias exactas y etiquetado.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Si hay interés</span><h3>PSD</h3>
+          <p>Los ficheros de Photoshop.</p></li>
+        <li class="pend"><span class="punto"></span><span class="estado">Con apoyos</span><h3>Interfaz en inglés</h3>
+          <p>Adaptación de ROI para usuarios que prefieren trabajar en inglés. Primer objetivo de <a href="https://ko-fi.com/v0raonline">Ko-fi</a>.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Sus reglas</h2>
+    <p class="sub">No son opciones que se puedan desactivar. Son cómo está hecho.</p>
+    <div class="reglas">
+      <div class="regla"><h3>Todo en local</h3>
+        <p>Ninguna imagen, miniatura ni etiqueta sale de tu equipo. Los modelos se ejecutan localmente. Una vez instalado, ROI no necesita conexión a Internet y no utiliza telemetría.</p></div>
+      <div class="regla"><h3>Tú decides</h3>
+        <p>ROI analiza y propone. Tú decides qué aceptar, qué descartar y cuándo aplicar los cambios. Nada se ejecuta por su cuenta.</p></div>
+      <div class="regla"><h3>Tus fotos no se tocan</h3>
+        <p>ROI no modifica el contenido de tus fotografías. Las etiquetas se guardan en su propia base de datos. Si decides mover archivos, enviarlos a cuarentena o reubicarlos, la operación queda registrada y puedes deshacerla.</p></div>
+      <div class="regla"><h3>Tus etiquetas se respetan</h3>
+        <p>ROI reconoce y conserva las etiquetas que ya existen en tus fotografías. Cuando incorpore la escritura de metadatos, solo añadirá o retirará las etiquetas gestionadas por ROI, sin modificar las de otros programas.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Qué necesitas</h2>
+    <p class="sub">La guía de instalación te acompaña paso a paso, sin dar nada por sabido.</p>
+    <div class="req">
+      <ul>
+        <li><strong>Windows 11</strong> y <strong>Python 3.11</strong>, que se instala aparte (la guía explica cómo). Todo lo demás va dentro de la carpeta de ROI.</li>
+        <li>Una tarjeta <strong>NVIDIA</strong> para agrupar imágenes por parecido: usa menos de 1 GB de VRAM. Todo lo demás funciona sin GPU dedicada.</li>
+        <li>Espacio: con unas 64.000 fotos, unos 2,5 GB (miniaturas, base de datos y entorno). Para agrupar por parecido, unos 6 GB más.</li>
+      </ul>
+      <ul>
+        <li><strong>Formatos compatibles:</strong> JPEG, PNG, GIF, TIFF, BMP y WebP.</li>
+        <li>HEIC y RAW, en la siguiente versión.</li>
+        <li>Por ahora, solo en español.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap llamada">
+    <div class="caja">
+      <h2>Entra en la beta</h2>
+      <p>ROI está en beta privada y el acceso es por invitación. Es funcional y la utilizo con mi propio archivo fotográfico, pero sigue en desarrollo. Puede haber errores y algunas funciones todavía están pendientes.</p>
+      <p><strong>¿Quieres probar ROI?</strong></p>
+      <p>Escríbeme a <a href="mailto:v0raonair@gmail.com?subject=ROI-Beta%3A%20acceso">v0raonair@gmail.com</a>
+        con <strong>«ROI-Beta: acceso»</strong> en el asunto. Cuéntame aproximadamente cuántas fotografías tienes y si tu equipo dispone de una tarjeta NVIDIA.</p>
+      <p><strong>Para participar en la beta necesitaré tres cosas:</strong></p>
+      <ul>
+        <li><strong>Una copia de seguridad</strong> de tus fotografías antes de empezar. Siempre.</li>
+        <li><strong>Feedback:</strong> que me cuentes qué falla, qué no entiendes o qué podría funcionar mejor.</li>
+        <li><strong>Confidencialidad:</strong> que no compartas el código ni distribuyas la aplicación mientras la beta sea privada.</li>
+      </ul>
+      <a class="btn prim" href="mailto:v0raonair@gmail.com?subject=ROI-Beta%3A%20acceso">Solicitar acceso a la beta</a>
+    </div>
+    <div class="caja kofi">
+      <h2>Apoya ROI</h2>
+      <p>ROI es gratuito y no tiene fines comerciales. Lo desarrollo en mi tiempo libre y quiero que siga siendo una herramienta accesible, sin suscripciones ni servicios en la nube.</p>
+      <p>Si te resulta útil y quieres contribuir a su desarrollo, puedes apoyarlo en Ko-fi. El primer objetivo es preparar <strong>una versión en inglés</strong>.</p>
+      <a class="btn sec" href="https://ko-fi.com/v0raonline">☕ Apoyar en Ko-fi</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap fila">
+    <div>
+      <p>Hecho por <a href="https://v0raonline.github.io/">V0raOnline</a>.</p>
+      <p>© 2026 V0ra (v0raonline). Imagen de ROI y esta página:
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. El código de la versión pública
+        llevará PolyForm Noncommercial 1.0.0.</p>
+    </div>
+    <p class="en" lang="en"><strong>In English:</strong> ROI is a free, non-commercial photo organizer for Windows that keeps
+      every photo on your computer. It is in private beta and Spanish-only for now; an English version is the first goal on
+      <a href="https://ko-fi.com/v0raonline">Ko-fi</a>.</p>
+  </div>
+</footer>
+
+<div class="superficie" aria-hidden="true"></div>
+<div class="buzo" aria-hidden="true">
+  <div class="buzo-pez"><span class="buzo-luz"></span><img class="lado" src="img/roi-reposo.png" alt="" width="592" height="355"><img class="frente" src="img/roi-frente.webp" alt="" width="1224" height="730"><span class="buzo-apagon"></span></div>
+  <span class="buzo-prof">0 m</span>
+</div>
+<div class="prof-movil" aria-hidden="true">0 m</div>
+<script>
+/* Inmersión. Al bajar, la mascota de la cabecera se sumerge: sale de su sitio, se inclina
+   con el morro hacia abajo y, encogiendo poco a poco, se va al margen derecho, donde sigue
+   bajando al ritmo del scroll. Su luz se nota más cuanto más oscuro está el agua.
+   Sin margen (pantallas estrechas) o con «reducir movimiento», la mascota se queda en la
+   cabecera y solo queda el profundímetro, en una esquina. */
+(() => {
+  const raiz = document.documentElement;
+  const buzo = document.querySelector('.buzo');
+  const pez = buzo.querySelector('.buzo-pez');
+  const luz = buzo.querySelector('.buzo-luz');
+  const apagon = buzo.querySelector('.buzo-apagon');
+  const prof = buzo.querySelector('.buzo-prof');
+  const profMovil = document.querySelector('.prof-movil');
+  const sup = document.querySelector('.superficie');
+  const lado = pez.querySelector('.lado');
+  const frente = pez.querySelector('.frente');
+  const nido = document.querySelector('.mascota');
+  const hueco = nido.querySelector('img');
+  const apagonCab = nido.querySelector('.mascota-apagon');
+  const ARRIBA = [14, 19, 22], FONDO = [3, 5, 6];   // #0e1316 a casi negro
+  const ANCHO_WRAP = 1040, PROF_MAX = 4000;          // el rape abisal vive hasta unos 4.000 m
+  const ancho = matchMedia('(min-width: 1180px)');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const activo = () => ancho.matches && !quieto.matches;
+  const aplicar = () => raiz.classList.toggle('inmersion', activo());
+  aplicar(); ancho.addEventListener('change', aplicar); quieto.addEventListener('change', aplicar);
+
+  const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+  const suave = x => x * x * (3 - 2 * x);
+  const mezcla = (a, b, k) => a + (b - a) * k;
+  const progreso = () => {
+    const max = raiz.scrollHeight - innerHeight;
+    return max > 0 ? limitar(scrollY / max, 0, 1) : 0;
+  };
+  const agua = p => 'rgb(' + ARRIBA.map((a, i) => Math.round(mezcla(a, FONDO[i], p))).join(',') + ')';
+  const metros = p => {
+    const n = Math.round(p * PROF_MAX / 10) * 10;
+    return '−' + (n >= 1000 ? Math.floor(n / 1000) + '.' + String(n % 1000).padStart(3, '0') : String(n)) + ' m';
+  };
+
+  let ySuave = null;
+  let vuelta = 0;                                   // 0 mira a la derecha, 1 a la izquierda
+  const GIRO_DESDE = 900, GIRO_HASTA = 1040;        // metros
+  // al tocar fondo la luz falla como una bombilla con el contacto flojo, y luego se queda fija.
+  // [hasta qué ms, nivel]: 1 encendida, 0 apagada
+  const PARPADEO = [[90, 0], [190, 1], [250, 0], [310, 1], [370, 0], [760, 0], [840, 0.55], [900, 0.1], [980, 1]];
+  // También al cargar la página: la bombilla empieza apagada y se enciende titubeando, medio
+  // segundo después de que la imagen esté lista. Con «reducir movimiento», ni una cosa ni otra.
+  let parpadeoDesde = quieto.matches ? null : 'carga', tocado = false;
+  const nivelLuz = ts => {
+    if (parpadeoDesde === 'carga') {
+      if (!(hueco.complete && hueco.naturalWidth)) return 0;
+      parpadeoDesde = ts + 500;
+    }
+    if (parpadeoDesde === null) return 1;
+    const t = ts - parpadeoDesde;
+    if (t < 0) return 0;
+    for (const [hasta, n] of PARPADEO) if (t < hasta) return n;
+    parpadeoDesde = null;
+    return 1;
+  };
+  const paso = ts => {
+    const p = progreso();
+    document.body.style.backgroundColor = agua(p);
+    sup.style.opacity = Math.max(0, 1 - p * 4);
+    const texto = metros(p);
+    prof.textContent = texto; profMovil.textContent = texto;
+    const nivel = nivelLuz(ts);
+    nido.style.setProperty('--luz', nivel);
+
+    if (!activo()) {
+      // sin inmersión la mascota se queda en la cabecera: el apagón va sobre su bombilla
+      const ri = hueco.getBoundingClientRect(), rn = nido.getBoundingClientRect();
+      apagonCab.style.left = (ri.left - rn.left + ri.width * 0.659) + 'px';
+      apagonCab.style.top = (ri.top - rn.top + ri.height * 0.361) + 'px';
+      apagonCab.style.width = (ri.width * 0.12) + 'px';
+      apagonCab.style.opacity = (1 - nivel).toFixed(2);
+    } else {
+      apagonCab.style.opacity = '0';
+      // de dónde sale: el hueco que deja en la cabecera
+      const r = hueco.getBoundingClientRect();
+      // a dónde va: el margen derecho, bajando con el scroll
+      const cw = raiz.clientWidth, margen = (cw - ANCHO_WRAP) / 2;
+      const w1 = limitar(margen - 16, 110, 230), h1 = w1 * 355 / 592;
+      const x1 = cw - margen + (margen - w1) / 2;
+      const objetivo = innerHeight * 0.14 + (innerHeight * 0.72 - h1) * p;
+      if (ySuave === null) ySuave = objetivo;
+      const d = objetivo - ySuave;
+      ySuave += d * 0.06;                                      // nada detrás del scroll, sin saltos
+      // la inmersión dura algo más que una pantalla, para que encoja despacio
+      const k = suave(limitar(scrollY / (innerHeight * 1.3), 0, 1));
+      const w = mezcla(r.width, w1, k);
+      const x = mezcla(r.left, x1, k);
+      // en vertical no se deja arrastrar fuera de la pantalla: se queda arriba y baja antes
+      const ky = suave(limitar(scrollY / (innerHeight * 0.8), 0, 1));
+      const y = mezcla(Math.max(r.top, innerHeight * 0.04), ySuave, ky);
+      const vaiven = Math.sin(ts / 950) * mezcla(8, 5, k);
+      // morro abajo al zambullirse; luego, según baja o sube
+      const giro = 18 * Math.sin(Math.PI * k) + limitar(d * 0.09, -10, 14) * k;
+      buzo.style.width = w + 'px';
+      buzo.style.transform = 'translate(' + x + 'px,' + (y + vaiven) + 'px)';
+      // entre −900 y −1.040 m se da la vuelta para mirar al texto, al ritmo del scroll y
+      // pasando por la vista de frente, que ocupa el 40 % central del tramo. Al subir, al revés.
+      const metrosAhora = p * PROF_MAX;
+      vuelta += (limitar((metrosAhora - GIRO_DESDE) / (GIRO_HASTA - GIRO_DESDE), 0, 1) - vuelta) * 0.15;
+      const g = vuelta < 0.3 ? 0.5 * suave(vuelta / 0.3)
+              : vuelta > 0.7 ? 0.5 + 0.5 * suave((vuelta - 0.7) / 0.3) : 0.5;
+      const c = Math.cos(Math.PI * g);                 // 1 derecha, 0 de frente, -1 izquierda
+      const ac = Math.abs(c);
+      const deLado = suave(limitar((ac - 0.5) / 0.3, 0, 1));
+      lado.style.transform = 'scaleX(' + ((c < 0 ? -1 : 1) * (0.5 + 0.5 * ac)).toFixed(3) + ')';
+      lado.style.opacity = deLado.toFixed(3);
+      frente.style.opacity = (1 - deLado).toFixed(3);
+      frente.style.transform = 'scaleX(' + (0.8 + 0.2 * (1 - ac)).toFixed(3) + ')';
+      // la luz sigue a la bombilla: 65,5 % de lado, 37 % de frente, 5,5 % en espejo
+      luz.style.left = (35.5 + 30 * c + 1.8 * (1 - ac)).toFixed(2) + '%';
+      luz.style.top = (36.6 - 1.3 * (1 - ac)).toFixed(2) + '%';
+      pez.style.transform = 'rotate(' + (giro * c).toFixed(2) + 'deg)';
+      nido.style.setProperty('--brillo', (1 - k).toFixed(3));
+      // una vez por llegada al fondo; se rearma al subir un poco
+      if (p >= 0.99 && !tocado) { tocado = true; parpadeoDesde = ts; }
+      else if (p < 0.95) tocado = false;
+      apagon.style.left = luz.style.left; apagon.style.top = luz.style.top;
+      apagon.style.opacity = (1 - nivel).toFixed(2);
+      luz.style.opacity = ((0.15 + 0.75 * p) * k * nivel).toFixed(3);
+      prof.style.opacity = limitar((k - 0.6) * 2.5, 0, 1).toFixed(3);
+    }
+    requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+})();
+</script>
+
+</body>
+</html>
