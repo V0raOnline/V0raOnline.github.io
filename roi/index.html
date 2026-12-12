@@ -155,11 +155,13 @@
                background:radial-gradient(closest-side,rgba(34,24,18,.94) 40%,rgba(34,24,18,.7) 62%,rgba(34,24,18,.3) 82%,transparent);
                mix-blend-mode:multiply;opacity:0;z-index:1}
   .buzo-prof{display:block;text-align:center;margin-top:2px;opacity:0;font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:rgba(47,226,243,.8)}
-  /* en pantallas sin margen para ROI, solo el profundímetro, en una esquina */
+  /* con «reducir movimiento», solo el profundímetro, en una esquina */
   .prof-movil{position:fixed;right:12px;bottom:12px;z-index:5;pointer-events:none;padding:4px 11px;border-radius:999px;
               background:rgba(14,19,22,.8);border:1px solid rgba(47,226,243,.35);backdrop-filter:blur(4px);
               font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em;color:rgba(47,226,243,.9)}
   html.inmersion .prof-movil{display:none}
+  /* en el móvil ROI se queda pequeño en la esquina, con el profundímetro debajo */
+  html.inmersion.movil .buzo-prof{font-size:10px;margin-top:0;text-shadow:0 1px 3px #000}
 
   footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--muted);font-size:14px}
   footer .fila{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
@@ -384,8 +386,9 @@
 /* Inmersión. Al bajar, la mascota de la cabecera se sumerge: sale de su sitio, se inclina
    con el morro hacia abajo y, encogiendo poco a poco, se va al margen derecho, donde sigue
    bajando al ritmo del scroll. Su luz se nota más cuanto más oscuro está el agua.
-   Sin margen (pantallas estrechas) o con «reducir movimiento», la mascota se queda en la
-   cabecera y solo queda el profundímetro, en una esquina. */
+   Sin margen (móvil), se queda pequeña en la esquina de abajo, con el profundímetro debajo.
+   Con «reducir movimiento», la mascota se queda en la cabecera y solo queda el profundímetro,
+   en una esquina. */
 (() => {
   const raiz = document.documentElement;
   const buzo = document.querySelector('.buzo');
@@ -405,8 +408,9 @@
   const ancho = matchMedia('(min-width: 1180px)');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const activo = () => ancho.matches && !quieto.matches;
-  const aplicar = () => raiz.classList.toggle('inmersion', activo());
+  const activo = () => !quieto.matches;
+  const esMovil = () => !ancho.matches;
+  const aplicar = () => { raiz.classList.toggle('inmersion', activo()); raiz.classList.toggle('movil', esMovil()); };
   aplicar(); ancho.addEventListener('change', aplicar); quieto.addEventListener('change', aplicar);
 
   const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -424,7 +428,8 @@
 
   let ySuave = null;
   let vuelta = 0;                                   // 0 mira a la derecha, 1 a la izquierda
-  const GIRO_DESDE = 900, GIRO_HASTA = 1040;        // metros
+  // metros: en el móvil la página es más larga y «Qué hace» queda antes
+  const GIRO = {pc: [900, 1040], movil: [400, 540]};
   // al tocar fondo la luz falla como una bombilla con el contacto flojo, y luego se queda fija.
   // [hasta qué ms, nivel]: 1 encendida, 0 apagada
   const PARPADEO = [[90, 0], [190, 1], [250, 0], [310, 1], [370, 0], [760, 0], [840, 0.55], [900, 0.1], [980, 1]];
@@ -453,7 +458,7 @@
     nido.style.setProperty('--luz', nivel);
 
     if (!activo()) {
-      // sin inmersión la mascota se queda en la cabecera: el apagón va sobre su bombilla
+      // sin inmersión («reducir movimiento») la mascota se queda en la cabecera: el apagón va sobre su bombilla
       const ri = hueco.getBoundingClientRect(), rn = nido.getBoundingClientRect();
       apagonCab.style.left = (ri.left - rn.left + ri.width * 0.659) + 'px';
       apagonCab.style.top = (ri.top - rn.top + ri.height * 0.361) + 'px';
@@ -463,11 +468,13 @@
       apagonCab.style.opacity = '0';
       // de dónde sale: el hueco que deja en la cabecera
       const r = hueco.getBoundingClientRect();
-      // a dónde va: el margen derecho, bajando con el scroll
+      // a dónde va: el margen derecho, bajando con el scroll. En el móvil no hay margen:
+      // se queda pequeño en la esquina de abajo, donde estaba el profundímetro.
+      const movil = esMovil();
       const cw = raiz.clientWidth, margen = (cw - ANCHO_WRAP) / 2;
-      const w1 = limitar(margen - 16, 110, 230), h1 = w1 * 355 / 592;
-      const x1 = cw - margen + (margen - w1) / 2;
-      const objetivo = innerHeight * 0.14 + (innerHeight * 0.72 - h1) * p;
+      const w1 = movil ? 84 : limitar(margen - 16, 110, 230), h1 = w1 * 355 / 592;
+      const x1 = movil ? cw - w1 * 0.76 - 6 : cw - margen + (margen - w1) / 2;
+      const objetivo = movil ? innerHeight - h1 - 22 : innerHeight * 0.14 + (innerHeight * 0.72 - h1) * p;
       if (ySuave === null) ySuave = objetivo;
       const d = objetivo - ySuave;
       ySuave += d * 0.06;                                      // nada detrás del scroll, sin saltos
@@ -478,15 +485,16 @@
       // en vertical no se deja arrastrar fuera de la pantalla: se queda arriba y baja antes
       const ky = suave(limitar(scrollY / (innerHeight * 0.8), 0, 1));
       const y = mezcla(Math.max(r.top, innerHeight * 0.04), ySuave, ky);
-      const vaiven = Math.sin(ts / 950) * mezcla(8, 5, k);
+      const vaiven = Math.sin(ts / 950) * mezcla(8, movil ? 3 : 5, k);
       // morro abajo al zambullirse; luego, según baja o sube
       const giro = 18 * Math.sin(Math.PI * k) + limitar(d * 0.09, -10, 14) * k;
       buzo.style.width = w + 'px';
       buzo.style.transform = 'translate(' + x + 'px,' + (y + vaiven) + 'px)';
-      // entre −900 y −1.040 m se da la vuelta para mirar al texto, al ritmo del scroll y
+      // entre −900 y −1.040 m (−400 y −540 en el móvil) se da la vuelta para mirar al texto, al ritmo del scroll y
       // pasando por la vista de frente, que ocupa el 40 % central del tramo. Al subir, al revés.
       const metrosAhora = p * PROF_MAX;
-      vuelta += (limitar((metrosAhora - GIRO_DESDE) / (GIRO_HASTA - GIRO_DESDE), 0, 1) - vuelta) * 0.15;
+      const [giroDesde, giroHasta] = movil ? GIRO.movil : GIRO.pc;
+      vuelta += (limitar((metrosAhora - giroDesde) / (giroHasta - giroDesde), 0, 1) - vuelta) * 0.15;
       const g = vuelta < 0.3 ? 0.5 * suave(vuelta / 0.3)
               : vuelta > 0.7 ? 0.5 + 0.5 * suave((vuelta - 0.7) / 0.3) : 0.5;
       const c = Math.cos(Math.PI * g);                 // 1 derecha, 0 de frente, -1 izquierda
